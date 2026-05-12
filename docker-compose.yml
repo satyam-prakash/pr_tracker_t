@@ -1,6 +1,21 @@
 version: "3.8"
 
 services:
+  client:
+    image: ghcr.io/satyam-prakash/pr_tracker_t-client:latest
+    build:
+      context: ./pr-tracker-client
+      dockerfile: Dockerfile
+      args:
+        VITE_SERVER_ENDPOINT: http://3.26.11.213
+    container_name: pr-tracker-client
+    ports:
+      - "80:80"
+    depends_on:
+      - service-router
+    networks:
+      - pr-tracker-net
+
   service-router:
     image: ghcr.io/satyam-prakash/pr_tracker_t-service-router:latest
     build:
@@ -8,7 +23,7 @@ services:
       dockerfile: Dockerfile
     container_name: pr-tracker-service-router
     ports:
-      - "80:5000"
+      - "5000:5000"
     env_file:
       - .env
     environment:

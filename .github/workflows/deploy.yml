@@ -27,6 +27,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Build and Push Client Frontend
+      - name: Build and push Client
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-client
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-client:latest
+          build-args: |
+            VITE_SERVER_ENDPOINT=http://3.26.11.213
+
       # Build and Push Backend
       - name: Build and push Backend
         uses: docker/build-push-action@v5
