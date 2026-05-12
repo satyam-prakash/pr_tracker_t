@@ -1,0 +1,119 @@
+name: CI/CD Pipeline to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build and Push Backend
+      - name: Extract metadata for Backend
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend
+
+      - name: Build and push Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-backend
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+
+      # Build and Push Main Backend
+      - name: Extract metadata for Main Backend
+        id: meta-main-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-main-backend
+
+      - name: Build and push Main Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-main-backend
+          push: true
+          tags: ${{ steps.meta-main-backend.outputs.tags }}
+          labels: ${{ steps.meta-main-backend.outputs.labels }}
+
+      # Build and Push AI Agent
+      - name: Extract metadata for AI Agent
+        id: meta-ai-agent
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-ai-agent
+
+      - name: Build and push AI Agent
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-ai-agent
+          push: true
+          tags: ${{ steps.meta-ai-agent.outputs.tags }}
+          labels: ${{ steps.meta-ai-agent.outputs.labels }}
+
+      # Build and Push Service Router
+      - name: Extract metadata for Service Router
+        id: meta-service-router
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-service-router
+
+      - name: Build and push Service Router
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-service-router
+          push: true
+          tags: ${{ steps.meta-service-router.outputs.tags }}
+          labels: ${{ steps.meta-service-router.outputs.labels }}
+
+      # Build and Push MongoDB Service
+      - name: Extract metadata for MongoDB Service
+        id: meta-mongodb
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-mongodb
+
+      - name: Build and push MongoDB Service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pr-tracker-mongodb
+          push: true
+          tags: ${{ steps.meta-mongodb.outputs.tags }}
+          labels: ${{ steps.meta-mongodb.outputs.labels }}
+
+  deploy-to-ec2:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Execute deployment commands on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_PRIVATE_KEY }}
+          script: |
+            cd /home/ubuntu/pr-tracker
+            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose pull
+            docker compose up -d --remove-orphans
