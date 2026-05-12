@@ -28,79 +28,44 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Build and Push Backend
-      - name: Extract metadata for Backend
-        id: meta-backend
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend
-
       - name: Build and push Backend
         uses: docker/build-push-action@v5
         with:
           context: ./pr-tracker-backend
           push: true
-          tags: ${{ steps.meta-backend.outputs.tags }}
-          labels: ${{ steps.meta-backend.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
 
       # Build and Push Main Backend
-      - name: Extract metadata for Main Backend
-        id: meta-main-backend
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-main-backend
-
       - name: Build and push Main Backend
         uses: docker/build-push-action@v5
         with:
           context: ./pr-tracker-main-backend
           push: true
-          tags: ${{ steps.meta-main-backend.outputs.tags }}
-          labels: ${{ steps.meta-main-backend.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-main-backend:latest
 
       # Build and Push AI Agent
-      - name: Extract metadata for AI Agent
-        id: meta-ai-agent
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-ai-agent
-
       - name: Build and push AI Agent
         uses: docker/build-push-action@v5
         with:
           context: ./pr-tracker-ai-agent
           push: true
-          tags: ${{ steps.meta-ai-agent.outputs.tags }}
-          labels: ${{ steps.meta-ai-agent.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-ai-agent:latest
 
       # Build and Push Service Router
-      - name: Extract metadata for Service Router
-        id: meta-service-router
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-service-router
-
       - name: Build and push Service Router
         uses: docker/build-push-action@v5
         with:
           context: ./pr-tracker-service-router
           push: true
-          tags: ${{ steps.meta-service-router.outputs.tags }}
-          labels: ${{ steps.meta-service-router.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-service-router:latest
 
       # Build and Push MongoDB Service
-      - name: Extract metadata for MongoDB Service
-        id: meta-mongodb
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-mongodb
-
       - name: Build and push MongoDB Service
         uses: docker/build-push-action@v5
         with:
           context: ./pr-tracker-mongodb
           push: true
-          tags: ${{ steps.meta-mongodb.outputs.tags }}
-          labels: ${{ steps.meta-mongodb.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-mongodb:latest
 
   deploy-to-ec2:
     needs: build-and-push
